@@ -15,16 +15,167 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
     }
+
     iframe {
       width: 100%;
       height: 100%;
       border: 0;
       display: block;
     }
+
+    #install-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 440px;
+      background: #ffffff;
+      color: #1f2937;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      padding: 14px 16px;
+      z-index: 9999;
+      box-sizing: border-box;
+      display: none;
+    }
+
+    #install-banner.is-visible {
+      display: block;
+    }
+
+    .install-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .install-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: #f3f4f6;
+      flex-shrink: 0;
+    }
+
+    .install-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .install-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: #4b5563;
+      line-height: 1.4;
+    }
+
+    .install-actions-top {
+      display: flex;
+      gap: 8px;
+    }
+
+    .install-actions-top button {
+      flex: 1;
+      height: 38px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .install-actions-top button:active {
+      opacity: 0.85;
+    }
+
+    #btn-close {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    #btn-install {
+      background: #1a73e8;
+      color: #ffffff;
+    }
+
+    #btn-install:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+    }
+
+    .install-actions-bottom {
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    #btn-never-show {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #6b7280;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    #btn-never-show:hover {
+      color: #374151;
+      background: #f9fafb;
+    }
+
+    .install-hint {
+      margin: 8px 0 0;
+      font-size: 11.5px;
+      color: #4b5563;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .install-hint.is-visible {
+      display: block;
+    }
   </style>
 </head>
 <body>
+  <div id="install-banner" role="dialog" aria-live="polite" aria-label="アプリのインストール案内">
+    <div class="install-header">
+      <img
+        class="install-icon"
+        src="https://i.ibb.co/RT2NX89f/square-image-removebg-preview.png"
+        alt="Mrs.pandas アプリアイコン"
+      />
+      <div>
+        <p class="install-title">アプリをインストールできます</p>
+        <p class="install-desc">ホーム画面やアプリ一覧からすばやく開けます。</p>
+      </div>
+    </div>
+
+    <div class="install-actions-top">
+      <button type="button" id="btn-close">閉じる</button>
+      <button type="button" id="btn-install">インストールする</button>
+    </div>
+
+    <div class="install-actions-bottom">
+      <button type="button" id="btn-never-show">今後表示しない</button>
+    </div>
+
+    <p id="install-hint" class="install-hint"></p>
+  </div>
+
   <iframe
     src="https://script.google.com/macros/s/AKfycbzM5kktAjhRWGRycDS3WwItM0hAjEk-ulJMAitheCZs_tBvNkHEcAhNkRjoJP-2RyX_/exec"
     allow="clipboard-read; clipboard-write"
@@ -32,6 +183,145 @@
   ></iframe>
 
   <script>
+    const STORAGE_KEYS = {
+      NEVER_SHOW: 'mrs_pandas_install_never_show_v1',
+      INSTALLED: 'mrs_pandas_app_installed_v1'
+    };
+
+    const banner = document.getElementById('install-banner');
+    const btnClose = document.getElementById('btn-close');
+    const btnInstall = document.getElementById('btn-install');
+    const btnNeverShow = document.getElementById('btn-never-show');
+    const installHint = document.getElementById('install-hint');
+
+    let deferredPrompt = null;
+
+    function isStandaloneMode() {
+      return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function isNeverShow() {
+      return localStorage.getItem(STORAGE_KEYS.NEVER_SHOW) === '1';
+    }
+
+    function setNeverShow(value) {
+      if (value) {
+        localStorage.setItem(STORAGE_KEYS.NEVER_SHOW, '1');
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.NEVER_SHOW);
+      }
+    }
+
+    function isMarkedInstalled() {
+      return localStorage.getItem(STORAGE_KEYS.INSTALLED) === '1';
+    }
+
+    function setMarkedInstalled(value) {
+      if (value) {
+        localStorage.setItem(STORAGE_KEYS.INSTALLED, '1');
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.INSTALLED);
+      }
+    }
+
+    function showBanner() {
+      if (isStandaloneMode()) {
+        setMarkedInstalled(true);
+        hideBanner();
+        return;
+      }
+      if (isNeverShow()) {
+        hideBanner();
+        return;
+      }
+      // ブラウザタブ上で開いている場合、スタンドアロン状態ではないため
+      // 以前にインストール済みフラグがあってもアンインストールされた可能性があるとして再評価
+      if (deferredPrompt || isIosSafari()) {
+        setMarkedInstalled(false);
+        banner.classList.add('is-visible');
+      }
+    }
+
+    function hideBanner() {
+      banner.classList.remove('is-visible');
+      installHint.classList.remove('is-visible');
+      installHint.textContent = '';
+    }
+
+    function isIosSafari() {
+      const ua = window.navigator.userAgent;
+      const isIOS = /iP(hone|ad|od)/.test(ua);
+      const isWebKit = /WebKit/.test(ua);
+      const isCriOS = /CriOS/.test(ua);
+      const isFxiOS = /FxiOS/.test(ua);
+      return isIOS && isWebKit && !isCriOS && !isFxiOS;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      setMarkedInstalled(false);
+
+      if (!isNeverShow() && !isStandaloneMode()) {
+        banner.classList.add('is-visible');
+      }
+    });
+
+    btnInstall.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        btnInstall.disabled = true;
+        try {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') {
+            setMarkedInstalled(true);
+            hideBanner();
+          } else {
+            btnInstall.disabled = false;
+          }
+        } catch (_) {
+          btnInstall.disabled = false;
+        }
+        deferredPrompt = null;
+      } else if (isIosSafari()) {
+        installHint.textContent = 'Safariの共有ボタン（□に↑）から「ホーム画面に追加」を選ぶとインストールできます。';
+        installHint.classList.add('is-visible');
+      } else {
+        installHint.textContent = 'ブラウザのメニュー（⋮ や共有アイコン）から「アプリをインストール」または「ホーム画面に追加」を選択してください。';
+        installHint.classList.add('is-visible');
+      }
+    });
+
+    btnClose.addEventListener('click', () => {
+      hideBanner();
+    });
+
+    btnNeverShow.addEventListener('click', () => {
+      setNeverShow(true);
+      hideBanner();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      setMarkedInstalled(true);
+      deferredPrompt = null;
+      hideBanner();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (isStandaloneMode()) {
+        setMarkedInstalled(true);
+        hideBanner();
+        return;
+      }
+      if (!isNeverShow() && isIosSafari()) {
+        banner.classList.add('is-visible');
+      }
+    });
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});

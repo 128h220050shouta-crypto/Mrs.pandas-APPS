@@ -1,30 +1,87 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#1a73e8" />
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/png" href="https://i.ibb.co/RT2NX89f/square-image-removebg-preview.png" />
-  <link rel="apple-touch-icon" href="https://i.ibb.co/RT2NX89f/square-image-removebg-preview.png" />
-  <title>Mrs.pandas アプリ</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>マイカレンダー | スケジュール管理</title>
+  <!-- ファビコン / Apple Touch Icon -->
+  <link rel="icon" type="image/webp" href="https://i.ibb.co/CpDTXXcM/icon-192.webp">
+  <link rel="apple-touch-icon" href="https://i.ibb.co/CpDTXXcM/icon-192.webp">
+  <!-- PWA設定 -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#4f46e5">
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+            }
+          }
+        }
+      }
+    }
+  </script>
   <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* タップ時のハイライト消去 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* カレンダーマスのホバー・アクティブ */
+    .day-cell {
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .day-cell:active {
+      transform: scale(0.98);
+    }
+    /* モーダル/ボトムシートのアニメーション */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
     }
 
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-    }
-
+    /* インストール案内カード */
     #install-banner {
       position: fixed;
       top: 12px;
@@ -33,55 +90,49 @@
       width: calc(100% - 24px);
       max-width: 440px;
       background: #ffffff;
-      color: #1f2937;
+      color: #1e293b;
       border-radius: 14px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
-      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.2);
+      border: 1px solid rgba(15, 23, 42, 0.08);
       padding: 14px 16px;
-      z-index: 9999;
+      z-index: 80;
       box-sizing: border-box;
       display: none;
     }
-
     #install-banner.is-visible {
       display: block;
     }
-
     .install-header {
       display: flex;
       align-items: center;
       gap: 12px;
       margin-bottom: 12px;
     }
-
     .install-icon {
       width: 40px;
       height: 40px;
       border-radius: 10px;
       object-fit: contain;
-      background: #f3f4f6;
+      background: #f1f5f9;
       flex-shrink: 0;
     }
-
     .install-title {
       margin: 0;
       font-size: 15px;
       font-weight: 700;
       line-height: 1.35;
+      color: #0f172a;
     }
-
     .install-desc {
       margin: 2px 0 0;
       font-size: 12.5px;
-      color: #4b5563;
+      color: #475569;
       line-height: 1.4;
     }
-
     .install-actions-top {
       display: flex;
       gap: 8px;
     }
-
     .install-actions-top button {
       flex: 1;
       height: 38px;
@@ -92,71 +143,64 @@
       border: none;
       transition: opacity 0.15s ease, background-color 0.15s ease;
     }
-
     .install-actions-top button:active {
       opacity: 0.85;
     }
-
-    #btn-close {
-      background: #e5e7eb;
-      color: #374151;
+    #btn-install-close {
+      background: #e2e8f0;
+      color: #334155;
     }
-
     #btn-install {
-      background: #1a73e8;
+      background: #4f46e5;
       color: #ffffff;
     }
-
     #btn-install:disabled {
-      background: #93c5fd;
+      background: #a5b4fc;
       cursor: not-allowed;
     }
-
     .install-actions-bottom {
       margin-top: 8px;
       text-align: center;
     }
-
     #btn-never-show {
       width: 100%;
       background: transparent;
       border: none;
-      color: #6b7280;
+      color: #64748b;
       font-size: 12px;
       padding: 6px 8px;
       border-radius: 6px;
       cursor: pointer;
       text-decoration: underline;
     }
-
     #btn-never-show:hover {
-      color: #374151;
-      background: #f9fafb;
+      color: #334155;
+      background: #f8fafc;
     }
-
     .install-hint {
       margin: 8px 0 0;
       font-size: 11.5px;
-      color: #4b5563;
+      color: #475569;
       background: #f8fafc;
       border-radius: 8px;
       padding: 8px 10px;
       line-height: 1.45;
       display: none;
     }
-
     .install-hint.is-visible {
       display: block;
     }
   </style>
 </head>
-<body>
+<body class="bg-[#f8fafc] text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- インストール案内カード -->
   <div id="install-banner" role="dialog" aria-live="polite" aria-label="アプリのインストール案内">
     <div class="install-header">
       <img
         class="install-icon"
-        src="https://i.ibb.co/RT2NX89f/square-image-removebg-preview.png"
-        alt="Mrs.pandas アプリアイコン"
+        src="https://i.ibb.co/CpDTXXcM/icon-192.webp"
+        alt="マイカレンダー アプリアイコン"
       />
       <div>
         <p class="install-title">アプリをインストールできます</p>
@@ -165,7 +209,7 @@
     </div>
 
     <div class="install-actions-top">
-      <button type="button" id="btn-close">閉じる</button>
+      <button type="button" id="btn-install-close">閉じる</button>
       <button type="button" id="btn-install">インストールする</button>
     </div>
 
@@ -176,23 +220,814 @@
     <p id="install-hint" class="install-hint"></p>
   </div>
 
-  <iframe
-    src="https://script.google.com/macros/s/AKfycbzM5kktAjhRWGRycDS3WwItM0hAjEk-ulJMAitheCZs_tBvNkHEcAhNkRjoJP-2RyX_/exec"
-    allow="clipboard-read; clipboard-write"
-    allowfullscreen
-  ></iframe>
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <!-- ロゴ・タイトル -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 truncate hidden md:block">マイカレンダー</h1>
+      </div>
+
+      <!-- 月移動コントロール -->
+      <div class="flex items-center gap-1.5 sm:gap-3">
+        <button id="btn-today" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:bg-slate-100 transition shadow-sm">
+          今日
+        </button>
+        <div class="flex items-center bg-slate-100 rounded-lg p-0.5">
+          <button id="btn-prev-month" aria-label="前月" class="px-2 py-1 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition">
+            ◀
+          </button>
+          <h2 id="current-month-label" class="px-2 sm:px-4 text-sm sm:text-lg font-bold text-slate-800 min-w-[100px] sm:min-w-[130px] text-center select-none">
+            2026年 12月
+          </h2>
+          <button id="btn-next-month" aria-label="翌月" class="px-2 py-1 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition">
+            ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- 右側アクションボタン群 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- クイック追加ボタン -->
+        <button id="btn-quick-add" class="flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs sm:text-sm font-medium rounded-xl shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+          </svg>
+          <span class="hidden sm:inline">予定を追加</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-6 lg:px-8 py-3 sm:py-6 flex flex-col lg:flex-row gap-6">
+
+    <!-- 左側: カレンダーグリッド -->
+    <section class="flex-1 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+      <!-- 曜日ヘッダー (日曜始まり) -->
+      <div class="grid grid-cols-7 border-b border-slate-200 bg-slate-50/80 text-xs sm:text-sm font-semibold text-center py-2.5 select-none">
+        <div class="text-rose-500">日</div>
+        <div class="text-slate-600">月</div>
+        <div class="text-slate-600">火</div>
+        <div class="text-slate-600">水</div>
+        <div class="text-slate-600">木</div>
+        <div class="text-slate-600">金</div>
+        <div class="text-blue-500">土</div>
+      </div>
+
+      <!-- 日付セルグリッド (JSで生成) -->
+      <div id="calendar-grid" class="grid grid-cols-7 flex-1 auto-rows-fr divide-x divide-y divide-slate-100">
+        <!-- 動的に挿入 -->
+      </div>
+    </section>
+
+    <!-- 右側: PC用サイドパネル (lg以上で常時表示) -->
+    <aside id="desktop-panel" class="hidden lg:flex flex-col w-96 shrink-0 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden max-h-[calc(100vh-7.5rem)] sticky top-20">
+      <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500" id="desktop-panel-weekday">曜日</p>
+          <h3 class="text-xl font-bold text-slate-900" id="desktop-panel-date">日付を選択</h3>
+        </div>
+        <button id="desktop-add-btn" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg transition shadow-sm flex items-center gap-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+          </svg>
+          追加
+        </button>
+      </div>
+      <div id="desktop-event-list" class="p-4 overflow-y-auto flex-1 space-y-3">
+        <!-- 選択日の予定一覧がここに表示される -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- スマホ・タブレット用 日付詳細ボトムシート / モーダル -->
+  <div id="day-modal-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden lg:hidden animate-fade-in">
+    <div id="day-modal-sheet" class="fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col animate-slide-up">
+      <!-- ドラッグハンドル装飾 -->
+      <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mt-3 mb-1"></div>
+      <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500" id="mobile-modal-weekday">曜日</p>
+          <h3 class="text-xl font-bold text-slate-900" id="mobile-modal-date">日付</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="mobile-add-btn" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-xl shadow-sm flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+            </svg>
+            予定追加
+          </button>
+          <button id="mobile-close-btn" class="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div id="mobile-event-list" class="p-5 overflow-y-auto flex-1 space-y-3 pb-8">
+        <!-- スマホ用予定一覧 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 予定追加・編集フォームモーダル (PC/スマホ共通) -->
+  <div id="event-form-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h3 id="form-modal-title" class="text-lg font-bold text-slate-900">予定を追加</h3>
+        <button type="button" id="form-close-btn" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-200/60 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form id="event-form" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="event-id">
+
+        <!-- タイトル -->
+        <div>
+          <label for="event-title" class="block text-sm font-semibold text-slate-700 mb-1">
+            タイトル <span class="text-rose-500">*</span>
+          </label>
+          <input type="text" id="event-title" required placeholder="例：歯医者、ミーティング、買い物"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900">
+        </div>
+
+        <!-- 日付 -->
+        <div>
+          <label for="event-date" class="block text-sm font-semibold text-slate-700 mb-1">日付</label>
+          <input type="date" id="event-date" required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900">
+        </div>
+
+        <!-- 終日チェックボックス -->
+        <div class="flex items-center justify-between py-1">
+          <span class="text-sm font-semibold text-slate-700">終日</span>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="event-allday" class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-brand-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+          </label>
+        </div>
+
+        <!-- 時間指定 -->
+        <div id="time-inputs-container" class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="event-start-time" class="block text-xs font-semibold text-slate-600 mb-1">開始時間</label>
+            <input type="time" id="event-start-time" value="09:00"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900">
+          </div>
+          <div>
+            <label for="event-end-time" class="block text-xs font-semibold text-slate-600 mb-1">終了時間</label>
+            <input type="time" id="event-end-time" value="10:00"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900">
+          </div>
+        </div>
+
+        <!-- 繰り返し設定 -->
+        <div>
+          <label for="event-repeat" class="block text-sm font-semibold text-slate-700 mb-1">繰り返し</label>
+          <select id="event-repeat"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition bg-white text-slate-900">
+            <option value="none">繰り返さない</option>
+            <option value="daily">毎日</option>
+            <option value="weekly">毎週</option>
+            <option value="monthly">毎月</option>
+            <option value="yearly">毎年</option>
+          </select>
+        </div>
+
+        <!-- カラーラベル -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2">カラーラベル</label>
+          <div class="flex items-center gap-3 flex-wrap" id="color-picker">
+            <!-- JSでラジオボタンを配置 -->
+          </div>
+        </div>
+
+        <!-- メモ -->
+        <div>
+          <label for="event-memo" class="block text-sm font-semibold text-slate-700 mb-1">メモ（任意）</label>
+          <textarea id="event-memo" rows="2" placeholder="場所や持ち物など"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition text-slate-900 resize-none"></textarea>
+        </div>
+
+        <!-- ボタンエリア -->
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" id="form-cancel-btn" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+            キャンセル
+          </button>
+          <button type="submit" class="px-6 py-2.5 text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 active:bg-brand-800 rounded-xl shadow-sm transition">
+            保存する
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 削除確認カスタムモーダル (alert/confirm代替) -->
+  <div id="delete-modal-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[60] hidden items-center justify-center p-4 animate-fade-in">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center space-y-4">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+        </svg>
+      </div>
+      <div>
+        <h4 class="text-lg font-bold text-slate-900">予定を削除しますか？</h4>
+        <p id="delete-modal-desc" class="text-sm text-slate-500 mt-1">この操作は取り消せません。</p>
+      </div>
+      <div class="flex gap-2.5 pt-2">
+        <button id="delete-cancel-btn" class="flex-1 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+          キャンセル
+        </button>
+        <button id="delete-confirm-btn" class="flex-1 py-2.5 text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition">
+          削除する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-lg z-[70] hidden items-center gap-2 transition-opacity duration-300">
+    <span id="toast-message">保存しました</span>
+  </div>
 
   <script>
-    const STORAGE_KEYS = {
-      NEVER_SHOW: 'mrs_pandas_install_never_show_v1',
-      INSTALLED: 'mrs_pandas_app_installed_v1'
+    /**
+     * 日本語インタラクティブカレンダー アプリケーション
+     * データの永続化には localStorage を使用します。
+     */
+    const STORAGE_KEY = 'my_calendar_events_v1';
+
+    // カラーラベルの定義（6色）
+    const COLOR_OPTIONS = [
+      { id: 'indigo',  name: 'インディゴ', bg: 'bg-indigo-600',  light: 'bg-indigo-100',  text: 'text-indigo-700' },
+      { id: 'rose',    name: 'ローズ',     bg: 'bg-rose-500',    light: 'bg-rose-100',    text: 'text-rose-700' },
+      { id: 'emerald', name: 'グリーン',   bg: 'bg-emerald-500', light: 'bg-emerald-100', text: 'text-emerald-700' },
+      { id: 'amber',   name: 'アンバー',   bg: 'bg-amber-500',   light: 'bg-amber-100',   text: 'text-amber-700' },
+      { id: 'sky',     name: 'スカイ',     bg: 'bg-sky-500',     light: 'bg-sky-100',     text: 'text-sky-700' },
+      { id: 'purple',  name: 'パープル',   bg: 'bg-purple-500',  light: 'bg-purple-100',  text: 'text-purple-700' }
+    ];
+
+    const REPEAT_LABELS = {
+      none: '繰り返しなし',
+      daily: '毎日',
+      weekly: '毎週',
+      monthly: '毎月',
+      yearly: '毎年'
     };
 
-    const banner = document.getElementById('install-banner');
-    const btnClose = document.getElementById('btn-close');
-    const btnInstall = document.getElementById('btn-install');
-    const btnNeverShow = document.getElementById('btn-never-show');
-    const installHint = document.getElementById('install-hint');
+    const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+    // アプリの状態
+    const state = {
+      today: new Date(),
+      viewYear: new Date().getFullYear(),
+      viewMonth: new Date().getMonth(), // 0-11
+      selectedDateStr: '', // 'YYYY-MM-DD'
+      events: [],
+      pendingDeleteId: null
+    };
+
+    // DOM要素のキャッシュ
+    const el = {
+      currentMonthLabel: document.getElementById('current-month-label'),
+      calendarGrid: document.getElementById('calendar-grid'),
+      btnPrevMonth: document.getElementById('btn-prev-month'),
+      btnNextMonth: document.getElementById('btn-next-month'),
+      btnToday: document.getElementById('btn-today'),
+      btnQuickAdd: document.getElementById('btn-quick-add'),
+
+      // インストール案内カード
+      installBanner: document.getElementById('install-banner'),
+      btnInstallClose: document.getElementById('btn-install-close'),
+      btnInstall: document.getElementById('btn-install'),
+      btnNeverShow: document.getElementById('btn-never-show'),
+      installHint: document.getElementById('install-hint'),
+
+      // PCサイドパネル
+      desktopPanelDate: document.getElementById('desktop-panel-date'),
+      desktopPanelWeekday: document.getElementById('desktop-panel-weekday'),
+      desktopEventList: document.getElementById('desktop-event-list'),
+      desktopAddBtn: document.getElementById('desktop-add-btn'),
+
+      // スマホボトムシート
+      dayModalBackdrop: document.getElementById('day-modal-backdrop'),
+      mobileModalDate: document.getElementById('mobile-modal-date'),
+      mobileModalWeekday: document.getElementById('mobile-modal-weekday'),
+      mobileEventList: document.getElementById('mobile-event-list'),
+      mobileAddBtn: document.getElementById('mobile-add-btn'),
+      mobileCloseBtn: document.getElementById('mobile-close-btn'),
+
+      // 予定追加・編集フォームモーダル
+      eventFormBackdrop: document.getElementById('event-form-backdrop'),
+      eventForm: document.getElementById('event-form'),
+      formModalTitle: document.getElementById('form-modal-title'),
+      formCloseBtn: document.getElementById('form-close-btn'),
+      formCancelBtn: document.getElementById('form-cancel-btn'),
+      eventId: document.getElementById('event-id'),
+      eventTitle: document.getElementById('event-title'),
+      eventDate: document.getElementById('event-date'),
+      eventAllDay: document.getElementById('event-allday'),
+      timeInputsContainer: document.getElementById('time-inputs-container'),
+      eventStartTime: document.getElementById('event-start-time'),
+      eventEndTime: document.getElementById('event-end-time'),
+      eventRepeat: document.getElementById('event-repeat'),
+      colorPicker: document.getElementById('color-picker'),
+      eventMemo: document.getElementById('event-memo'),
+
+      // 削除確認モーダル
+      deleteModalBackdrop: document.getElementById('delete-modal-backdrop'),
+      deleteModalDesc: document.getElementById('delete-modal-desc'),
+      deleteCancelBtn: document.getElementById('delete-cancel-btn'),
+      deleteConfirmBtn: document.getElementById('delete-confirm-btn'),
+
+      // トースト
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toast-message')
+    };
+
+    /* ------------------------------------------------------------
+     * ユーティリティ関数
+     * ------------------------------------------------------------ */
+    function formatDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateStr(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getColorConfig(colorId) {
+      return COLOR_OPTIONS.find(c => c.id === colorId) || COLOR_OPTIONS[0];
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      el.toastMessage.textContent = message;
+      el.toast.classList.remove('hidden');
+      el.toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.add('hidden');
+        el.toast.classList.remove('flex');
+      }, 2200);
+    }
+
+    /* ------------------------------------------------------------
+     * データ保存・読み込み (localStorage)
+     * ------------------------------------------------------------ */
+    function loadEvents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state.events = JSON.parse(raw);
+        } else {
+          // 初回アクセス時のサンプル予定
+          const todayStr = formatDateStr(new Date());
+          state.events = [
+            {
+              id: 'sample-1',
+              title: 'カレンダーの使い方をチェック',
+              date: todayStr,
+              allDay: true,
+              startTime: '09:00',
+              endTime: '10:00',
+              repeat: 'none',
+              color: 'indigo',
+              memo: '日付をタップすると予定の追加・確認・編集・削除ができます。'
+            }
+          ];
+          saveEvents();
+        }
+      } catch (e) {
+        console.error('予定の読み込みに失敗しました:', e);
+        state.events = [];
+      }
+    }
+
+    function saveEvents() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.events));
+      } catch (e) {
+        console.error('予定の保存に失敗しました:', e);
+        showToast('保存に失敗しました（容量上限など）');
+      }
+    }
+
+    /* ------------------------------------------------------------
+     * 繰り返し予定を含めた「指定日の予定一覧」取得
+     * ------------------------------------------------------------ */
+    function getEventsForDate(targetDateStr) {
+      const targetDate = parseDateStr(targetDateStr);
+      const tMonth = targetDate.getMonth();
+      const tDay = targetDate.getDate();
+      const tWeekday = targetDate.getDay();
+
+      const matched = state.events.filter(ev => {
+        const evDate = parseDateStr(ev.date);
+        // 元の開始日より前の日付には表示しない
+        if (targetDate < evDate) return false;
+        if (ev.date === targetDateStr) return true;
+
+        switch (ev.repeat) {
+          case 'daily':
+            return true;
+          case 'weekly':
+            return evDate.getDay() === tWeekday;
+          case 'monthly':
+            return evDate.getDate() === tDay;
+          case 'yearly':
+            return evDate.getMonth() === tMonth && evDate.getDate() === tDay;
+          default:
+            return false;
+        }
+      });
+
+      // ソート: 終日を先頭に、その後は開始時間順
+      return matched.sort((a, b) => {
+        if (a.allDay && !b.allDay) return -1;
+        if (!a.allDay && b.allDay) return 1;
+        if (a.allDay && b.allDay) return a.title.localeCompare(b.title, 'ja');
+        return (a.startTime || '').localeCompare(b.startTime || '');
+      });
+    }
+
+    /* ------------------------------------------------------------
+     * 描画処理
+     * ------------------------------------------------------------ */
+    function renderColorPicker() {
+      el.colorPicker.innerHTML = COLOR_OPTIONS.map((c, idx) => `
+        <label class="cursor-pointer group relative" title="${c.name}">
+          <input type="radio" name="event-color" value="${c.id}" class="sr-only peer" ${idx === 0 ? 'checked' : ''}>
+          <div class="w-8 h-8 rounded-full ${c.bg} transition transform group-hover:scale-110 peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-slate-800 flex items-center justify-center">
+            <svg class="w-4 h-4 text-white opacity-0 peer-checked:opacity-100" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+            </svg>
+          </div>
+        </label>
+      `).join('');
+    }
+
+    function renderCalendar() {
+      const year = state.viewYear;
+      const month = state.viewMonth;
+      el.currentMonthLabel.textContent = `${year}年 ${month + 1}月`;
+
+      const firstDayOfMonth = new Date(year, month, 1);
+      const lastDayOfMonth = new Date(year, month + 1, 0);
+      const startWeekday = firstDayOfMonth.getDay();
+      const daysInMonth = lastDayOfMonth.getDate();
+
+      const prevMonthLastDay = new Date(year, month, 0).getDate();
+      const todayStr = formatDateStr(state.today);
+
+      const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+      const fragment = document.createDocumentFragment();
+
+      for (let i = 0; i < totalCells; i++) {
+        let cellDate;
+        let isCurrentMonth = true;
+
+        if (i < startWeekday) {
+          cellDate = new Date(year, month - 1, prevMonthLastDay - startWeekday + i + 1);
+          isCurrentMonth = false;
+        } else if (i >= startWeekday + daysInMonth) {
+          cellDate = new Date(year, month + 1, i - (startWeekday + daysInMonth) + 1);
+          isCurrentMonth = false;
+        } else {
+          cellDate = new Date(year, month, i - startWeekday + 1);
+        }
+
+        const dateStr = formatDateStr(cellDate);
+        const dayNum = cellDate.getDate();
+        const weekday = cellDate.getDay();
+        const isToday = dateStr === todayStr;
+        const isSelected = dateStr === state.selectedDateStr;
+        const dayEvents = getEventsForDate(dateStr);
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `day-cell relative min-h-[76px] sm:min-h-[108px] p-1 sm:p-1.5 flex flex-col items-start justify-start text-left focus:outline-none focus:z-10 ${
+          isCurrentMonth ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/70 text-slate-400 hover:bg-slate-100/80'
+        } ${isSelected ? 'ring-2 ring-inset ring-brand-600 bg-brand-50/40 z-10' : ''}`;
+
+        cell.addEventListener('click', () => handleDateClick(dateStr));
+
+        // 日付番号のスタイル
+        let numClass = 'text-xs sm:text-sm font-semibold w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full mb-1';
+        if (isToday) {
+          numClass += ' bg-brand-600 text-white shadow-sm';
+        } else if (!isCurrentMonth) {
+          numClass += ' text-slate-400';
+        } else if (weekday === 0) {
+          numClass += ' text-rose-500';
+        } else if (weekday === 6) {
+          numClass += ' text-blue-500';
+        } else {
+          numClass += ' text-slate-700';
+        }
+
+        const topRow = document.createElement('div');
+        topRow.className = 'w-full flex items-center justify-between';
+        topRow.innerHTML = `<span class="${numClass}">${dayNum}</span>`;
+
+        if (dayEvents.length > 0 && window.innerWidth < 640) {
+          topRow.innerHTML += `<span class="text-[10px] font-bold text-slate-400 pr-0.5">${dayEvents.length}</span>`;
+        }
+        cell.appendChild(topRow);
+
+        // 予定プレビュー表示
+        const eventsContainer = document.createElement('div');
+        eventsContainer.className = 'w-full flex flex-col gap-0.5 overflow-hidden';
+
+        const maxVisible = 3;
+        const visibleEvents = dayEvents.slice(0, maxVisible);
+
+        // スマホ用ドット列
+        const dotsRow = document.createElement('div');
+        dotsRow.className = 'flex sm:hidden flex-wrap gap-1 px-1 mt-0.5';
+        dayEvents.slice(0, 5).forEach(ev => {
+          const color = getColorConfig(ev.color);
+          const dot = document.createElement('span');
+          dot.className = `w-1.5 h-1.5 rounded-full ${color.bg}`;
+          dotsRow.appendChild(dot);
+        });
+        eventsContainer.appendChild(dotsRow);
+
+        // タブレット/PC用カラーラベルのピル
+        visibleEvents.forEach(ev => {
+          const color = getColorConfig(ev.color);
+          const badge = document.createElement('div');
+          badge.className = `hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium truncate w-full ${color.light} ${color.text}`;
+          const timePrefix = ev.allDay ? '' : `<span class="opacity-75 text-[10px] shrink-0">${ev.startTime}</span>`;
+          badge.innerHTML = `${timePrefix}<span class="truncate">${escapeHtml(ev.title)}</span>`;
+          eventsContainer.appendChild(badge);
+        });
+
+        if (dayEvents.length > maxVisible) {
+          const more = document.createElement('div');
+          more.className = 'hidden sm:block text-[10px] font-semibold text-slate-500 pl-1';
+          more.textContent = `他${dayEvents.length - maxVisible}件`;
+          eventsContainer.appendChild(more);
+        }
+
+        cell.appendChild(eventsContainer);
+        fragment.appendChild(cell);
+      }
+
+      el.calendarGrid.innerHTML = '';
+      el.calendarGrid.appendChild(fragment);
+      renderSelectedDayEvents();
+    }
+
+    function renderSelectedDayEvents() {
+      if (!state.selectedDateStr) return;
+
+      const dateObj = parseDateStr(state.selectedDateStr);
+      const dateLabel = `${dateObj.getFullYear()}年${dateObj.getMonth() + 1}月${dateObj.getDate()}日`;
+      const weekdayLabel = `${WEEKDAYS[dateObj.getDay()]}曜日`;
+
+      el.desktopPanelDate.textContent = dateLabel;
+      el.desktopPanelWeekday.textContent = weekdayLabel;
+      el.mobileModalDate.textContent = dateLabel;
+      el.mobileModalWeekday.textContent = weekdayLabel;
+
+      const dayEvents = getEventsForDate(state.selectedDateStr);
+
+      let html = '';
+      if (dayEvents.length === 0) {
+        html = `
+          <div class="text-center py-10 px-4 text-slate-400">
+            <svg class="w-12 h-12 mx-auto mb-2 opacity-40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            <p class="text-sm font-medium">この日の予定はありません</p>
+            <p class="text-xs mt-1">「追加」ボタンから予定を登録できます</p>
+          </div>
+        `;
+      } else {
+        html = dayEvents.map(ev => {
+          const color = getColorConfig(ev.color);
+          const timeText = ev.allDay ? '終日' : `${ev.startTime} 〜 ${ev.endTime}`;
+          const repeatBadge = ev.repeat && ev.repeat !== 'none'
+            ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">
+                 <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                 ${REPEAT_LABELS[ev.repeat]}
+               </span>`
+            : '';
+
+          return `
+            <div class="group bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs hover:shadow-sm transition flex gap-3">
+              <div class="w-1.5 rounded-full ${color.bg} shrink-0"></div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="font-bold text-slate-900 text-sm sm:text-base break-words">${escapeHtml(ev.title)}</h4>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openEditModal('${ev.id}')" title="編集"
+                      class="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                      </svg>
+                    </button>
+                    <button type="button" onclick="openDeleteModal('${ev.id}')" title="削除"
+                      class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="flex items-center flex-wrap gap-2 mt-1.5">
+                  <span class="inline-flex items-center gap-1 text-xs font-semibold ${color.text} ${color.light} px-2 py-0.5 rounded-md">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    ${timeText}
+                  </span>
+                  ${repeatBadge}
+                </div>
+                ${ev.memo ? `<p class="text-xs text-slate-600 mt-2 whitespace-pre-wrap break-words bg-slate-50 rounded-lg p-2">${escapeHtml(ev.memo)}</p>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      el.desktopEventList.innerHTML = html;
+      el.mobileEventList.innerHTML = html;
+    }
+
+    /* ------------------------------------------------------------
+     * イベントハンドラ・モーダル操作
+     * ------------------------------------------------------------ */
+    function handleDateClick(dateStr) {
+      state.selectedDateStr = dateStr;
+      const clickedDate = parseDateStr(dateStr);
+      if (clickedDate.getFullYear() !== state.viewYear || clickedDate.getMonth() !== state.viewMonth) {
+        state.viewYear = clickedDate.getFullYear();
+        state.viewMonth = clickedDate.getMonth();
+      }
+      renderCalendar();
+
+      if (window.innerWidth < 1024) {
+        el.dayModalBackdrop.classList.remove('hidden');
+      }
+    }
+
+    function closeMobileDayModal() {
+      el.dayModalBackdrop.classList.add('hidden');
+    }
+
+    function openAddModal(defaultDateStr) {
+      el.formModalTitle.textContent = '予定を追加';
+      el.eventId.value = '';
+      el.eventTitle.value = '';
+      el.eventDate.value = defaultDateStr || state.selectedDateStr || formatDateStr(state.today);
+      el.eventAllDay.checked = false;
+      el.timeInputsContainer.classList.remove('opacity-40', 'pointer-events-none');
+      el.eventStartTime.value = '09:00';
+      el.eventEndTime.value = '10:00';
+      el.eventRepeat.value = 'none';
+      el.eventMemo.value = '';
+
+      const firstColor = el.colorPicker.querySelector('input[type="radio"]');
+      if (firstColor) firstColor.checked = true;
+
+      el.eventFormBackdrop.classList.remove('hidden');
+      el.eventFormBackdrop.classList.add('flex');
+      setTimeout(() => el.eventTitle.focus(), 100);
+    }
+
+    window.openEditModal = function(eventId) {
+      const ev = state.events.find(item => item.id === eventId);
+      if (!ev) return;
+
+      el.formModalTitle.textContent = '予定を編集';
+      el.eventId.value = ev.id;
+      el.eventTitle.value = ev.title;
+      el.eventDate.value = ev.date;
+      el.eventAllDay.checked = !!ev.allDay;
+      el.timeInputsContainer.classList.toggle('opacity-40', !!ev.allDay);
+      el.timeInputsContainer.classList.toggle('pointer-events-none', !!ev.allDay);
+      el.eventStartTime.value = ev.startTime || '09:00';
+      el.eventEndTime.value = ev.endTime || '10:00';
+      el.eventRepeat.value = ev.repeat || 'none';
+      el.eventMemo.value = ev.memo || '';
+
+      const colorInput = el.colorPicker.querySelector(`input[value="${ev.color || 'indigo'}"]`);
+      if (colorInput) colorInput.checked = true;
+
+      el.eventFormBackdrop.classList.remove('hidden');
+      el.eventFormBackdrop.classList.add('flex');
+    };
+
+    function closeFormModal() {
+      el.eventFormBackdrop.classList.add('hidden');
+      el.eventFormBackdrop.classList.remove('flex');
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+
+      const id = el.eventId.value || `ev_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const title = el.eventTitle.value.trim();
+      if (!title) return;
+
+      const selectedColorEl = el.colorPicker.querySelector('input[name="event-color"]:checked');
+      const color = selectedColorEl ? selectedColorEl.value : 'indigo';
+
+      const newEvent = {
+        id,
+        title,
+        date: el.eventDate.value,
+        allDay: el.eventAllDay.checked,
+        startTime: el.eventStartTime.value || '09:00',
+        endTime: el.eventEndTime.value || '10:00',
+        repeat: el.eventRepeat.value,
+        color,
+        memo: el.eventMemo.value.trim()
+      };
+
+      const existingIdx = state.events.findIndex(ev => ev.id === id);
+      if (existingIdx >= 0) {
+        state.events[existingIdx] = newEvent;
+        showToast('予定を更新しました');
+      } else {
+        state.events.push(newEvent);
+        showToast('予定を追加しました');
+      }
+
+      saveEvents();
+
+      state.selectedDateStr = newEvent.date;
+      const d = parseDateStr(newEvent.date);
+      state.viewYear = d.getFullYear();
+      state.viewMonth = d.getMonth();
+
+      closeFormModal();
+      renderCalendar();
+    }
+
+    window.openDeleteModal = function(eventId) {
+      const ev = state.events.find(item => item.id === eventId);
+      if (!ev) return;
+
+      state.pendingDeleteId = eventId;
+      if (ev.repeat && ev.repeat !== 'none') {
+        el.deleteModalDesc.textContent = `「${ev.title}」は繰り返し予定（${REPEAT_LABELS[ev.repeat]}）です。この予定をすべて削除しますか？`;
+      } else {
+        el.deleteModalDesc.textContent = `「${ev.title}」を削除します。この操作は取り消せません。`;
+      }
+
+      el.deleteModalBackdrop.classList.remove('hidden');
+      el.deleteModalBackdrop.classList.add('flex');
+    };
+
+    function closeDeleteModal() {
+      state.pendingDeleteId = null;
+      el.deleteModalBackdrop.classList.add('hidden');
+      el.deleteModalBackdrop.classList.remove('flex');
+    }
+
+    function confirmDelete() {
+      if (!state.pendingDeleteId) return;
+      state.events = state.events.filter(ev => ev.id !== state.pendingDeleteId);
+      saveEvents();
+      closeDeleteModal();
+      renderCalendar();
+      showToast('予定を削除しました');
+    }
+
+    /* ------------------------------------------------------------
+     * PWA: Service Worker 登録 & インストール案内カード制御
+     * ------------------------------------------------------------ */
+    const INSTALL_STORAGE_KEYS = {
+      NEVER_SHOW: 'my_calendar_install_never_show_v1',
+      INSTALLED: 'my_calendar_app_installed_v1'
+    };
 
     let deferredPrompt = null;
 
@@ -205,51 +1040,23 @@
     }
 
     function isNeverShow() {
-      return localStorage.getItem(STORAGE_KEYS.NEVER_SHOW) === '1';
+      return localStorage.getItem(INSTALL_STORAGE_KEYS.NEVER_SHOW) === '1';
     }
 
     function setNeverShow(value) {
       if (value) {
-        localStorage.setItem(STORAGE_KEYS.NEVER_SHOW, '1');
+        localStorage.setItem(INSTALL_STORAGE_KEYS.NEVER_SHOW, '1');
       } else {
-        localStorage.removeItem(STORAGE_KEYS.NEVER_SHOW);
+        localStorage.removeItem(INSTALL_STORAGE_KEYS.NEVER_SHOW);
       }
-    }
-
-    function isMarkedInstalled() {
-      return localStorage.getItem(STORAGE_KEYS.INSTALLED) === '1';
     }
 
     function setMarkedInstalled(value) {
       if (value) {
-        localStorage.setItem(STORAGE_KEYS.INSTALLED, '1');
+        localStorage.setItem(INSTALL_STORAGE_KEYS.INSTALLED, '1');
       } else {
-        localStorage.removeItem(STORAGE_KEYS.INSTALLED);
+        localStorage.removeItem(INSTALL_STORAGE_KEYS.INSTALLED);
       }
-    }
-
-    function showBanner() {
-      if (isStandaloneMode()) {
-        setMarkedInstalled(true);
-        hideBanner();
-        return;
-      }
-      if (isNeverShow()) {
-        hideBanner();
-        return;
-      }
-      // ブラウザタブ上で開いている場合、スタンドアロン状態ではないため
-      // 以前にインストール済みフラグがあってもアンインストールされた可能性があるとして再評価
-      if (deferredPrompt || isIosSafari()) {
-        setMarkedInstalled(false);
-        banner.classList.add('is-visible');
-      }
-    }
-
-    function hideBanner() {
-      banner.classList.remove('is-visible');
-      installHint.classList.remove('is-visible');
-      installHint.textContent = '';
     }
 
     function isIosSafari() {
@@ -261,72 +1068,161 @@
       return isIOS && isWebKit && !isCriOS && !isFxiOS;
     }
 
+    function hideInstallBanner() {
+      el.installBanner.classList.remove('is-visible');
+      el.installHint.classList.remove('is-visible');
+      el.installHint.textContent = '';
+    }
+
+    function showInstallBanner() {
+      if (isStandaloneMode()) {
+        setMarkedInstalled(true);
+        hideInstallBanner();
+        return;
+      }
+      if (isNeverShow()) {
+        hideInstallBanner();
+        return;
+      }
+      if (deferredPrompt || isIosSafari()) {
+        setMarkedInstalled(false);
+        el.installBanner.classList.add('is-visible');
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.log('ServiceWorker registration skipped:', err);
+        });
+      });
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
       setMarkedInstalled(false);
+      el.btnInstall.disabled = false;
 
       if (!isNeverShow() && !isStandaloneMode()) {
-        banner.classList.add('is-visible');
+        el.installBanner.classList.add('is-visible');
       }
     });
 
-    btnInstall.addEventListener('click', async () => {
+    el.btnInstall.addEventListener('click', async () => {
       if (deferredPrompt) {
-        btnInstall.disabled = true;
+        el.btnInstall.disabled = true;
         try {
           deferredPrompt.prompt();
           const { outcome } = await deferredPrompt.userChoice;
           if (outcome === 'accepted') {
             setMarkedInstalled(true);
-            hideBanner();
+            hideInstallBanner();
           } else {
-            btnInstall.disabled = false;
+            el.btnInstall.disabled = false;
           }
         } catch (_) {
-          btnInstall.disabled = false;
+          el.btnInstall.disabled = false;
         }
         deferredPrompt = null;
       } else if (isIosSafari()) {
-        installHint.textContent = 'Safariの共有ボタン（□に↑）から「ホーム画面に追加」を選ぶとインストールできます。';
-        installHint.classList.add('is-visible');
+        el.installHint.textContent = 'Safariの共有ボタン（□に↑）から「ホーム画面に追加」を選ぶとインストールできます。';
+        el.installHint.classList.add('is-visible');
       } else {
-        installHint.textContent = 'ブラウザのメニュー（⋮ や共有アイコン）から「アプリをインストール」または「ホーム画面に追加」を選択してください。';
-        installHint.classList.add('is-visible');
+        el.installHint.textContent = 'ブラウザのメニュー（⋮ や共有アイコン）から「アプリをインストール」または「ホーム画面に追加」を選択してください。';
+        el.installHint.classList.add('is-visible');
       }
     });
 
-    btnClose.addEventListener('click', () => {
-      hideBanner();
+    el.btnInstallClose.addEventListener('click', () => {
+      hideInstallBanner();
     });
 
-    btnNeverShow.addEventListener('click', () => {
+    el.btnNeverShow.addEventListener('click', () => {
       setNeverShow(true);
-      hideBanner();
+      hideInstallBanner();
     });
 
     window.addEventListener('appinstalled', () => {
       setMarkedInstalled(true);
       deferredPrompt = null;
-      hideBanner();
+      hideInstallBanner();
+      showToast('アプリをインストールしました');
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
-      if (isStandaloneMode()) {
-        setMarkedInstalled(true);
-        hideBanner();
-        return;
-      }
-      if (!isNeverShow() && isIosSafari()) {
-        banner.classList.add('is-visible');
-      }
-    });
+    /* ------------------------------------------------------------
+     * 初期化 & イベントリスナー登録
+     * ------------------------------------------------------------ */
+    function init() {
+      state.selectedDateStr = formatDateStr(state.today);
+      loadEvents();
+      renderColorPicker();
+      renderCalendar();
+      showInstallBanner();
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      el.btnPrevMonth.addEventListener('click', () => {
+        state.viewMonth--;
+        if (state.viewMonth < 0) {
+          state.viewMonth = 11;
+          state.viewYear--;
+        }
+        renderCalendar();
+      });
+
+      el.btnNextMonth.addEventListener('click', () => {
+        state.viewMonth++;
+        if (state.viewMonth > 11) {
+          state.viewMonth = 0;
+          state.viewYear++;
+        }
+        renderCalendar();
+      });
+
+      el.btnToday.addEventListener('click', () => {
+        const now = new Date();
+        state.today = now;
+        state.viewYear = now.getFullYear();
+        state.viewMonth = now.getMonth();
+        state.selectedDateStr = formatDateStr(now);
+        renderCalendar();
+      });
+
+      el.btnQuickAdd.addEventListener('click', () => openAddModal(state.selectedDateStr));
+      el.desktopAddBtn.addEventListener('click', () => openAddModal(state.selectedDateStr));
+      el.mobileAddBtn.addEventListener('click', () => openAddModal(state.selectedDateStr));
+
+      el.mobileCloseBtn.addEventListener('click', closeMobileDayModal);
+      el.dayModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.dayModalBackdrop) closeMobileDayModal();
+      });
+
+      el.formCloseBtn.addEventListener('click', closeFormModal);
+      el.formCancelBtn.addEventListener('click', closeFormModal);
+      el.eventFormBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.eventFormBackdrop) closeFormModal();
+      });
+      el.eventForm.addEventListener('submit', handleFormSubmit);
+
+      el.eventAllDay.addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        el.timeInputsContainer.classList.toggle('opacity-40', checked);
+        el.timeInputsContainer.classList.toggle('pointer-events-none', checked);
+      });
+
+      el.deleteCancelBtn.addEventListener('click', closeDeleteModal);
+      el.deleteConfirmBtn.addEventListener('click', confirmDelete);
+      el.deleteModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.deleteModalBackdrop) closeDeleteModal();
+      });
+
+      let resizeTimer;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderCalendar, 150);
       });
     }
+
+    document.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
 </html>
